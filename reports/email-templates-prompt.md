@@ -35,9 +35,17 @@ Outlook.com, new Outlook), Yahoo and Samsung Mail, in light and dark mode.
   4. Main content block (see the components below).
   5. One primary call to action: a bulletproof button (yellow `#FEBD19` background, ink text, 16 px bold, 48 px tall,
      12 px radius, full width on mobile), with VML fallback for Outlook. At most one secondary text link.
+  5b. In every customer email about an order that is not shipped or cancelled yet (order confirmation, order
+     confirmed, order edited, payment reminder): a secondary **"Want to cancel your order?"** /
+     **"عايز تلغي طلبك؟"** button under the primary one: white background, 1.5 px ink border, ink text, same size.
+     It opens WhatsApp with a pre-filled message, it never cancels by itself:
+     `https://wa.me/201093552015?text={{ 'I want to cancel order ' | append: order.name | url_encode }}`
+     (Arabic: `'عايز ألغي الطلب ' | append: order.name | url_encode`). Under it, one muted line:
+     "Our team will confirm the cancellation with you." / "فريقنا هيأكد معاك الإلغاء.
   6. Help strip: "Questions? WhatsApp us on +20 109 355 2015" with a WhatsApp link (`https://wa.me/201093552015`).
-  7. Footer (muted, 13 px): store name, "5 branches across Cairo & Giza", links to Shipping, Returns (7 days),
-     Contact; social links as text; the unsubscribe link for marketing emails only.
+  7. Footer (muted, 13 px): store name, links to Shipping, Returns (7 days), Contact and **Find us**
+     (`https://babasaleh.com/pages/contact`, "Find us" / "أماكن فروعنا"); social links as text; the unsubscribe link
+     for marketing emails only. **Never name or count the branches anywhere** (they change); only the Find us link.
 - Body text 16 px, line height 1.6; never smaller than 13 px. Headings bold, letter-spacing -0.01em in English.
 - Contrast at least 4.5:1 everywhere (ink on yellow is fine; white on yellow is NOT allowed).
 
@@ -53,9 +61,17 @@ Outlook.com, new Outlook), Yahoo and Samsung Mail, in light and dark mode.
 - **Product grid** (2 columns desktop, 1 mobile) for recommendations or back-in-stock.
 
 ## Bilingual rules (very important)
-- Produce two versions of every template: English (`lang="en" dir="ltr"`) and Arabic (`lang="ar" dir="rtl"`).
-  For Shopify notifications, put both in one file switched by
-  `{% if customer.locale contains 'ar' or order.customer_locale contains 'ar' %} … Arabic … {% else %} … English … {% endif %}`.
+- **One language per email, chosen by the checkout language.** A customer who checked out in English (babasaleh.com)
+  gets only the English email; a customer who checked out in Arabic (babasaleh.com/ar) gets only the Arabic email.
+  Never put both languages in the same email.
+- Build every template as two separate, complete emails: the English one (`lang="en" dir="ltr"`, its own subject,
+  preheader and copy) and the Arabic one (`lang="ar" dir="rtl"`, its own subject, preheader and copy). Give me them
+  as two separate files.
+- For Shopify notifications (Shopify allows one template per notification), wrap the two in a single file that
+  sends only one of them: `{%- assign is_ar = false -%}{%- if order.customer_locale contains 'ar' or customer.locale contains 'ar' or checkout.customer_locale contains 'ar' -%}{%- assign is_ar = true -%}{%- endif -%}`
+  then `{% if is_ar %} …complete Arabic email… {% else %} …complete English email… {% endif %}`, and the subject
+  line the same way: `{% if is_ar %}طلبك {{ order.name }} وصلنا{% else %}Order {{ order.name }} received{% endif %}`.
+  Staff emails follow the same rule using the staff member's chosen language.
 - In Arabic: set `dir="rtl"` on `<html>`, the wrapper table and every text cell; use `align="right"` and
   `text-align:right`; mirror columns (images on the right, prices on the left), mirror the progress tracker and
   any arrows. Keep numbers, order numbers, phone numbers, emails and URLs as LTR spans:
@@ -80,7 +96,8 @@ Outlook.com, new Outlook), Yahoo and Samsung Mail, in light and dark mode.
 
 ## Templates to build
 Customers (Shopify notifications, Liquid variables kept exactly as Shopify names them):
-1. Order confirmation (COD) – order summary, delivery estimate "2–5 working days", what happens next.
+1. Order confirmation (COD) – order summary, delivery estimate "2–5 working days", what happens next, the
+   "Want to cancel your order?" button.
 2. Order confirmed on WhatsApp / payment pending reminder.
 3. Order shipped – Aramex waybill number, tracking button, progress tracker at "Shipped".
 4. Out for delivery / delivered – tracker, "rate your order" link.
@@ -97,15 +114,16 @@ Customers (Shopify notifications, Liquid variables kept exactly as Shopify names
 Staff (from the staff portal, internal, compact, scannable, English and Arabic):
 14. New website order alert (order no., customer, phone, area, total, payment, items, button "Open in portal").
 15. Order needs action (customer asked to cancel / change on WhatsApp, no response after reminder).
-16. Low stock / sold out alert at October Branch (table of items and quantities).
+16. Low stock / sold out alert (table of items and quantities; the location name comes from the data).
 17. Daily summary (orders, sales, top products, cancellations) as a key-value table.
-18. Branch sales file missing (which branch, which day).
+18. Sales file missing (the location name comes from the data, which day).
 19. Price or product problem flagged (product, issue, link).
 
 ## Output format for each template
-1. A one-line description and the preheader text (EN + AR).
-2. The subject line (EN + AR), under 45 characters, no ALL CAPS, at most one emoji.
-3. The full HTML (one file, or Shopify Liquid with the EN/AR switch), ready to paste.
+1. A one-line description and the preheader text (EN and AR, each for its own email).
+2. The subject line (EN and AR, each for its own email), under 45 characters, no ALL CAPS, at most one emoji.
+3. The English email as its own complete HTML file, the Arabic email as its own complete HTML file, and (for
+   Shopify notifications) the single Liquid file that sends only the customer's checkout language.
 4. A short checklist confirming: tested widths 320 / 375 / 600 px, RTL mirrored, dark mode, Outlook button,
    images-off readable, under 100 KB.
 
