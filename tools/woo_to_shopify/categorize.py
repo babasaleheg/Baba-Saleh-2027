@@ -49,6 +49,8 @@ RULES = [
 
 # Products whose existing category is wrong: title -> correct category.
 FIXES = {
+    "Men’s Half-Zip Long Sleeve Training Top": "cat:t-shirts",  # was "Men’s T-Shirt" (photo)
+    "Men’s Long Sleeve T-Shirt": "cat:t-shirts",  # was "Sleeve T-Shirt"
     "Koala Swim Ring": "cat:swim-safety",  # was "Disney Float" (photo)
     "Baby Character Slide Slippers": "cat:slippers",  # was "Baby Disney Character Slipper" (photo)
     "School Police Armband": "cat:camping",  # was "School Police Badge" (photo: armband)
