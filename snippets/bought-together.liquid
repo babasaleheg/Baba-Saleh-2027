@@ -19,7 +19,8 @@
   <bought-together class="fbt" data-money-format="{{ shop.money_format | strip_html | escape }}">
     <p class="fbt__title">{{ 'products.bought_together.title' | t }}</p>
 
-    <ul class="fbt__list" role="list">
+    {%- comment -%} The product being viewed, highlighted on its own; the add-ons in a separate box under a + sign. {%- endcomment -%}
+    <ul class="fbt__list fbt__list--main" role="list">
       <li class="fbt__item fbt__item--main">
         <label class="fbt__check">
           <input type="checkbox" checked disabled data-fbt-main>
@@ -34,6 +35,9 @@
           <span class="fbt__price" data-fbt-main-price data-price="{{ variant.price }}">{{ variant.price | money }}</span>
         </span>
       </li>
+    </ul>
+    <span class="fbt__plus" aria-hidden="true">+</span>
+    <ul class="fbt__list fbt__list--addons" role="list">
       {%- assign count = 0 -%}
       {%- for addon in addons -%}
         {%- unless addon.available and addon.id != product.id -%}{%- continue -%}{%- endunless -%}
@@ -101,6 +105,37 @@
     gap: 0.625rem;
     margin: 0;
     padding: 0;
+  }
+
+  /* The selected product, highlighted in its own yellow-edged box */
+  .fbt__list--main {
+    padding: 0.75rem;
+    border: 2px solid #febd19;
+    border-radius: 0.875rem;
+    background: #fff8e5;
+  }
+
+  /* The add-ons in a separate box under the + sign */
+  .fbt__list--addons {
+    padding: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.875rem;
+    background: var(--color-bg);
+  }
+
+  .fbt__plus {
+    display: grid;
+    place-items: center;
+    justify-self: center;
+    width: 2rem;
+    height: 2rem;
+    margin-block: -0.25rem;
+    border-radius: 50%;
+    background: #0a0a0a;
+    color: #febd19;
+    font-weight: 700;
+    font-size: 1.25rem;
+    line-height: 1;
   }
 
   .fbt__item {
@@ -195,7 +230,11 @@
   }
 
   .fbt__item--main .fbt__name {
-    font-weight: 600;
+    font-weight: 700;
+  }
+
+  .fbt__item--main .fbt__thumb {
+    background: #fff;
   }
 
   .fbt__price {
