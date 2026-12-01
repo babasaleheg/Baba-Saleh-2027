@@ -1,0 +1,39 @@
+{%- comment -%} "Goodbye 2026, hello savings" strip under the header on every page (no countdown), until the end. {%- endcomment -%}
+{%- liquid
+  assign e = section.settings.end | plus: 0
+  assign now_ts = 'now' | date: '%s' | plus: 0
+  assign is_ar = false
+  if request.locale.iso_code contains 'ar'
+    assign is_ar = true
+  endif
+-%}
+{%- if now_ts < e or request.design_mode -%}
+<a class="eoys" href="{{ routes.collections_url }}/{{ section.settings.collection }}" data-eoys data-end="{{ e }}" aria-label="{% if is_ar %}باي باي 2026، أهلاً بالتوفير – تسوق التخفيضات{% else %}Goodbye 2026, hello savings – shop the sale{% endif %}">
+  <span class="eoys__t" aria-hidden="true">
+    {%- for i in (1..8) -%}
+      {%- if is_ar -%}<span><b>✦ باي باي <bdi>2026</bdi>، أهلاً بالتوفير</b></span><span>تسوق التخفيضات</span>{%- else -%}<span><b>✦ Goodbye 2026, hello savings</b></span><span>Shop the sale</span>{%- endif -%}
+    {%- endfor -%}
+  </span>
+</a>
+<script>(function(){var a=document.querySelector('[data-eoys]');if(a&&Date.now()>=+a.dataset.end*1000)a.hidden=true;})();</script>
+{%- endif -%}
+{% stylesheet %}
+  .eoys { display: block; overflow: hidden; white-space: nowrap; background: #0a0a0a; color: #fff; font-weight: 700; font-size: 13px; line-height: 20px; padding: 9px 0; text-decoration: none; }
+  .eoys[hidden] { display: none; }
+  .eoys__t { display: inline-block; animation: eoys-mq 30s linear infinite; }
+  [dir='rtl'] .eoys__t { animation-name: eoys-mq-rtl; }
+  .eoys__t span { margin: 0 20px; } .eoys__t b { color: #febd19; }
+  .eoys:hover .eoys__t { animation-play-state: paused; }
+  @keyframes eoys-mq { to { transform: translateX(-50%); } }
+  @keyframes eoys-mq-rtl { to { transform: translateX(50%); } }
+  @media (prefers-reduced-motion: reduce) { .eoys__t { animation: none; } }
+{% endstylesheet %}
+{% schema %}
+{
+  "name": "Goodbye 2026 strip",
+  "settings": [
+    { "type": "text", "id": "end", "default": "1798754400", "label": "End (Unix seconds)" },
+    { "type": "text", "id": "collection", "default": "sale", "label": "Collection handle" }
+  ]
+}
+{% endschema %}

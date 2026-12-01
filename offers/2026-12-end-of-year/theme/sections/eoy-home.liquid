@@ -1,0 +1,128 @@
+{%- comment -%}
+  "Goodbye 2026, hello savings" / «باي باي 2026، أهلاً بالتوفير» home banner (Dec 2026). Black hero: "Goodbye 2026"
+  with a yellow line crossing out 2026, "Hello savings" popping in, a large faint 26 that rolls to 27, light confetti;
+  then a row of real discounted products from a collection (default: sale), rising in as they scroll into view.
+  Home page only, between start and end (Unix seconds, Cairo). No countdown, no invented numbers.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings.start | plus: 0
+  assign e = section.settings.end | plus: 0
+  assign now_ts = 'now' | date: '%s' | plus: 0
+  assign show = true
+  if request.page_type != 'index' or now_ts < s or now_ts >= e
+    assign show = false
+  endif
+  if request.design_mode and request.page_type == 'index'
+    assign show = true
+  endif
+  assign is_ar = false
+  if request.locale.iso_code contains 'ar'
+    assign is_ar = true
+  endif
+  assign coll = collections[section.settings.collection]
+-%}
+{%- if show -%}
+<section class="eoy" data-eoy data-end="{{ e }}" aria-labelledby="EoyTitle">
+  <div class="eoy__hero">
+    <div class="eoy__yr" aria-hidden="true"><span class="eoy__flip"><span>26<br>27</span></span></div>
+    <div class="eoy__conf" aria-hidden="true">
+      {%- for i in (1..22) -%}
+        {%- assign m = i | modulo: 4 -%}
+        <i style="--x:{{ i | times: 37 | modulo: 100 }}%;--d:{{ i | times: 0.29 | modulo: 2.6 }}s;--r:{{ i | times: 53 | modulo: 360 }}deg"{% if m == 1 %} class="w"{% elsif m == 2 %} class="g"{% endif %}></i>
+      {%- endfor -%}
+    </div>
+    <div class="eoy__in page-width">
+      <p class="eoy__bye eoy-r" style="--i:0">{% if is_ar %}باي باي <span class="eoy__strike" dir="ltr">2026</span>{% else %}Goodbye <span class="eoy__strike">2026</span>{% endif %}</p>
+      <h2 id="EoyTitle" class="eoy__hello eoy-r" style="--i:1">{% if is_ar %}أهلاً <span class="eoy__y">بالتوفير</span>{% else %}Hello <span class="eoy__y">savings</span>{% endif %}</h2>
+      <p class="eoy__sub eoy-r" style="--i:2">{% if is_ar %}اختم السنة بأحسن الأسعار على الجيم والسباحة والكورة والأطفال.{% else %}End the year with the best prices on gym, swim, football and kids.{% endif %}</p>
+      {%- if coll != blank -%}<a class="eoy__cta eoy-r" style="--i:3" href="{{ coll.url }}">{% if is_ar %}تسوق التخفيضات{% else %}Shop the sale{% endif %} {% render 'icon', icon: 'arrow' %}</a>{%- endif -%}
+    </div>
+  </div>
+  {%- if coll != blank -%}
+  <div class="eoy__rail page-width">
+    <div class="eoy__head"><h3>{% if is_ar %}أكبر الخصومات{% else %}Biggest discounts{% endif %}</h3><a href="{{ coll.url }}">{% if is_ar %}شوف الكل{% else %}See all{% endif %}</a></div>
+    <ul class="eoy__list" role="list">
+      {%- assign n = 0 -%}
+      {%- for product in coll.products -%}
+        {%- if product.available and product.compare_at_price > product.price and n < section.settings.products_to_show -%}
+          {%- assign n = n | plus: 1 -%}
+          <li class="eoy-card">{% render 'product-card', product: product, index: 99 %}</li>
+        {%- endif -%}
+      {%- endfor -%}
+    </ul>
+  </div>
+  {%- endif -%}
+</section>
+<script>
+  (function () {
+    var root = document.querySelector('[data-eoy]'); if (!root) return;
+    if (Date.now() >= +root.dataset.end * 1000) { root.hidden = true; return; }
+    var cards = root.querySelectorAll('.eoy-card');
+    if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) { cards.forEach(function (c) { c.classList.add('is-in'); }); return; }
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }); }, { threshold: 0.15 });
+    cards.forEach(function (c, i) { c.style.transitionDelay = (i % 6) * 80 + 'ms'; io.observe(c); });
+  })();
+</script>
+{%- endif -%}
+
+{% stylesheet %}
+  .eoy { --y: #febd19; --ink: #0a0a0a; background: #fff; }
+  .eoy[hidden] { display: none; }
+  .eoy__hero { position: relative; overflow: hidden; isolation: isolate; background: var(--ink); color: #fff; }
+  .eoy__in { position: relative; z-index: 3; padding-block: 64px 60px; }
+  .eoy-r { opacity: 0; transform: translateY(22px); animation: eoy-up .7s cubic-bezier(.2,1.2,.4,1) forwards; animation-delay: calc(.15s + var(--i) * .2s); }
+  @keyframes eoy-up { to { opacity: 1; transform: none; } }
+  .eoy__bye { margin: 0; font-weight: 800; font-size: clamp(22px, 3vw, 30px); color: #bdbdbd; }
+  .eoy__strike { position: relative; display: inline-block; color: #fff; }
+  .eoy__strike::after { content: ''; position: absolute; inset-inline: -6px; top: 52%; height: 6px; border-radius: 4px; background: var(--y);
+    transform: scaleX(0) rotate(-6deg); transform-origin: left; animation: eoy-strike .5s .9s forwards; }
+  [dir='rtl'] .eoy__strike::after { transform-origin: right; }
+  @keyframes eoy-strike { to { transform: scaleX(1) rotate(-6deg); } }
+  .eoy__hello { margin: 8px 0 0; font-weight: 900; line-height: .95; letter-spacing: -.03em; font-size: clamp(54px, 10vw, 104px); color: #fff; }
+  [dir='rtl'] .eoy__hello { font-family: 'Cairo', var(--font-heading-family); line-height: 1.2; letter-spacing: 0; }
+  .eoy__y { display: inline-block; color: var(--y); animation: eoy-pop .6s 1.3s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes eoy-pop { from { opacity: 0; transform: scale(.6); } }
+  .eoy__sub { margin: 16px 0 0; max-width: 520px; font-size: clamp(16px, 2vw, 19px); color: #ddd; }
+  .eoy__cta { display: inline-flex; align-items: center; gap: 8px; margin-top: 26px; min-height: 52px; padding: 0 30px; border-radius: 999px;
+    background: var(--y); color: var(--ink); font-weight: 800; text-decoration: none; transition: transform .2s, box-shadow .2s; }
+  .eoy__cta:hover { transform: translateY(-3px); box-shadow: 0 8px 0 rgba(254,189,25,.25); }
+  .eoy__cta:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .eoy__cta .icon { width: 18px; height: 18px; }
+  [dir='rtl'] .eoy__cta .icon { transform: scaleX(-1); }
+  .eoy__yr { position: absolute; z-index: 1; inset-inline-end: 3%; bottom: -12%; font: 900 clamp(170px, 26vw, 340px)/1 'Arial Black', Arial, sans-serif;
+    color: rgba(254,189,25,.16); letter-spacing: -.04em; direction: ltr; pointer-events: none; }
+  .eoy__flip { display: inline-block; height: 1em; overflow: hidden; vertical-align: bottom; }
+  .eoy__flip span { display: block; animation: eoy-flip 1s 1.6s cubic-bezier(.6,0,.3,1.4) forwards; }
+  @keyframes eoy-flip { to { transform: translateY(-1em); } }
+  .eoy__conf { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .eoy__conf i { position: absolute; top: -10px; inset-inline-start: var(--x); width: 9px; height: 5px; border-radius: 2px; background: var(--y);
+    opacity: 0; transform: rotate(var(--r)); animation: eoy-fall 5.5s linear infinite; animation-delay: var(--d); }
+  .eoy__conf i.w { background: #fff; } .eoy__conf i.g { background: #8a8a8a; }
+  @keyframes eoy-fall { 8% { opacity: .9; } 100% { opacity: 0; transform: translate(-20px, 460px) rotate(calc(var(--r) + 540deg)); } }
+  .eoy__rail { padding-block: 32px 40px; }
+  .eoy__head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+  .eoy__head h3 { margin: 0; font-size: 22px; font-weight: 800; }
+  .eoy__head a { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--y); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  .eoy__list { display: grid; grid-auto-flow: column; grid-auto-columns: 46%; gap: 14px; margin: 0; padding: 0 0 8px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; }
+  .eoy-card { scroll-snap-align: start; opacity: 0; transform: translateY(26px); transition: opacity .5s, transform .6s cubic-bezier(.2,1.2,.4,1); }
+  .eoy-card.is-in { opacity: 1; transform: none; }
+  @media screen and (min-width: 750px) { .eoy__list { grid-auto-columns: calc((100% - 70px) / 6); } .eoy__in { padding-block: 80px 72px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .eoy-r, .eoy__y, .eoy__strike::after, .eoy__flip span, .eoy__conf i { animation: none !important; opacity: 1; transform: none; }
+    .eoy__strike::after { transform: rotate(-6deg); } .eoy__flip span { transform: translateY(-1em); } .eoy__conf { display: none; }
+    .eoy-card { opacity: 1; transform: none; }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Goodbye 2026 banner",
+  "settings": [
+    { "type": "text", "id": "start", "default": "1796076000", "label": "Start (Unix seconds)" },
+    { "type": "text", "id": "end", "default": "1798754400", "label": "End (Unix seconds)", "info": "1798754400 = Jan 1 2027, 00:00 Cairo" },
+    { "type": "text", "id": "collection", "default": "sale", "label": "Collection handle" },
+    { "type": "range", "id": "products_to_show", "min": 4, "max": 18, "step": 1, "default": 12, "label": "Products" }
+  ],
+  "presets": [{ "name": "Goodbye 2026 banner" }]
+}
+{% endschema %}

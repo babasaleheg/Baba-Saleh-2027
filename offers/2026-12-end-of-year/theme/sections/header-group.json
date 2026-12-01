@@ -1,0 +1,153 @@
+{
+  "type": "header",
+  "name": "Header group",
+  "sections": {
+    "announcement": {
+      "type": "announcement-bar",
+      "blocks": {
+        "a1": {
+          "type": "message",
+          "settings": {
+            "text": "Delivery across all of Egypt",
+            "icon": "truck",
+            "link": ""
+          }
+        },
+        "a2": {
+          "type": "message",
+          "settings": {
+            "text": "Cash on delivery available",
+            "icon": "cash",
+            "link": ""
+          }
+        },
+        "a3": {
+          "type": "message",
+          "settings": {
+            "text": "November Sale – up to 29% off until Nov 30",
+            "icon": "bolt",
+            "link": "shopify://collections/november-offers"
+          }
+        },
+        "a4": {
+          "type": "message",
+          "settings": {
+            "text": "Visit our 5 branches",
+            "icon": "pin",
+            "link": "shopify://pages/about-baba-saleh"
+          }
+        }
+      },
+      "block_order": [
+        "a1",
+        "a2",
+        "a4"
+      ],
+      "settings": {
+        "interval": 5,
+        "color_scheme": "scheme-3",
+        "contact_text": "Need help? Chat on WhatsApp",
+        "contact_link": "",
+        "secondary_text": "Our branches",
+        "secondary_link": "shopify://pages/about-baba-saleh",
+        "show_language": true,
+        "secondary_anchor": "branches"
+      }
+    },
+    "header": {
+      "type": "header",
+      "settings": {
+        "logo_width": 200,
+        "menu": "baba-saleh-main",
+        "info_menu": "baba-saleh-info",
+        "search_placeholder": "",
+        "sticky": "on-scroll-up",
+        "show_language_selector": true,
+        "color_scheme": "scheme-1",
+        "menu_color_scheme": "scheme-1",
+        "wordmark": "Baba Saleh",
+        "wordmark_tag": "Sports",
+        "auto_menu_images": true,
+        "logo": "shopify://shop_images/baba-saleh-logo-desktop.png",
+        "logo_mobile": "shopify://shop_images/baba-saleh-logo-mobile.png",
+        "logo_width_mobile": 130
+      }
+    },
+    "wf-strip": {
+      "type": "wf-strip",
+      "settings": {
+        "end": "1795816800",
+        "max_pct": "29",
+        "title_ar": "ميجا سيل الجمعة البيضاء · النهارده بس",
+        "title_en": "Mega Sale · White Friday · Today only"
+      }
+    },
+    "wf-home": {
+      "type": "wf-home-banner",
+      "settings": {
+        "start": "1795212000",
+        "end": "1795816800",
+        "dates_ar": "الجمعة 27 نوفمبر",
+        "dates_en": "Friday, Nov 27",
+        "max_pct": "29",
+        "products_to_show": 16,
+        "kicker_ar": "ميجا سيل · النهارده بس",
+        "kicker_en": "Mega Sale · Today only",
+        "deadline_ar": "ينتهي النهارده 11:59 مساءً",
+        "deadline_en": "Ends tonight, 11:59 pm"
+      }
+    },
+    "nov-strip": {
+      "type": "wf-strip",
+      "settings": {
+        "start": "1795816800",
+        "end": "1796076000",
+        "title_ar": "عروض نوفمبر",
+        "title_en": "November Sale",
+        "max_pct": "29"
+      }
+    },
+    "nov-home": {
+      "type": "nov-home-banner",
+      "settings": {
+        "start": "1795816800",
+        "end": "1796076000",
+        "dates_ar": "من 28 لـ 30 نوفمبر",
+        "dates_en": "Nov 28 – 30",
+        "max_pct": "29",
+        "max_ar": "29",
+        "products_to_show": 16,
+        "wk_ar": "لحد 30 نوفمبر",
+        "wk_en": "Until Nov 30",
+        "live_ar": "آخر أيام عروض نوفمبر",
+        "live_en": "Last days of the November Sale"
+      }
+    },
+    "eoy-strip": {
+      "type": "eoy-strip",
+      "settings": {
+        "end": "1798754400",
+        "collection": "sale"
+      }
+    },
+    "eoy-home": {
+      "type": "eoy-home",
+      "settings": {
+        "start": "1796076000",
+        "end": "1798754400",
+        "collection": "sale",
+        "products_to_show": 12
+      }
+    }
+  },
+  "order": [
+    "eoy-strip",
+    "wf-strip",
+    "nov-strip",
+    "announcement",
+    "header",
+    "wf-home",
+    "nov-home",
+    "eoy-home"
+  ]
+}
