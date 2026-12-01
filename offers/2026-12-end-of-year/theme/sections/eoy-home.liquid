@@ -39,7 +39,7 @@
     </div>
   </div>
   {%- if coll != blank -%}
-  <div class="eoy__rail page-width">
+  <div class="eoy__rail page-width" data-eoy-rail>
     <div class="eoy__head"><h3>{% if is_ar %}أكبر الخصومات{% else %}Biggest discounts{% endif %}</h3><a href="{{ coll.url }}">{% if is_ar %}شوف الكل{% else %}See all{% endif %}</a></div>
     <ul class="eoy__list" role="list">
       {%- assign n = 0 -%}
@@ -57,10 +57,13 @@
   (function () {
     var root = document.querySelector('[data-eoy]'); if (!root) return;
     if (Date.now() >= +root.dataset.end * 1000) { root.hidden = true; return; }
-    var cards = root.querySelectorAll('.eoy-card');
-    if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) { cards.forEach(function (c) { c.classList.add('is-in'); }); return; }
-    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }); }, { threshold: 0.15 });
-    cards.forEach(function (c, i) { c.style.transitionDelay = (i % 6) * 80 + 'ms'; io.observe(c); });
+    // The row (not each card) fades up once when it comes into view, so the swipeable cards are never moved.
+    var rail = root.querySelector('[data-eoy-rail]');
+    if (!rail) return;
+    if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) { rail.classList.add('is-in'); return; }
+    rail.classList.add('eoy-hide');
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { rail.classList.add('is-in'); io.disconnect(); } }); }, { threshold: 0.1 });
+    io.observe(rail);
   })();
 </script>
 {%- endif -%}
@@ -103,14 +106,17 @@
   .eoy__head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
   .eoy__head h3 { margin: 0; font-size: 22px; font-weight: 800; }
   .eoy__head a { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--y); text-decoration-thickness: 3px; text-underline-offset: 4px; }
-  .eoy__list { display: grid; grid-auto-flow: column; grid-auto-columns: 46%; gap: 14px; margin: 0; padding: 0 0 8px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; }
-  .eoy-card { scroll-snap-align: start; opacity: 0; transform: translateY(26px); transition: opacity .5s, transform .6s cubic-bezier(.2,1.2,.4,1); }
-  .eoy-card.is-in { opacity: 1; transform: none; }
+  .eoy__rail.eoy-hide { opacity: 0; transform: translateY(26px); transition: opacity .6s, transform .7s cubic-bezier(.2,1.2,.4,1); }
+  .eoy__rail.eoy-hide.is-in { opacity: 1; transform: none; }
+  .eoy__list { display: grid; grid-auto-flow: column; grid-auto-columns: 46%; gap: 14px; margin: 0; padding: 0 0 8px; list-style: none;
+    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory; scroll-padding-inline: 0; }
+  .eoy-card { scroll-snap-align: start; scroll-snap-stop: always; min-width: 0; }
   @media screen and (min-width: 750px) { .eoy__list { grid-auto-columns: calc((100% - 70px) / 6); } .eoy__in { padding-block: 80px 72px; } }
   @media (prefers-reduced-motion: reduce) {
     .eoy-r, .eoy__y, .eoy__strike::after, .eoy__flip span, .eoy__conf i { animation: none !important; opacity: 1; transform: none; }
     .eoy__strike::after { transform: rotate(-6deg); } .eoy__flip span { transform: translateY(-1em); } .eoy__conf { display: none; }
-    .eoy-card { opacity: 1; transform: none; }
+    .eoy__rail.eoy-hide { opacity: 1; transform: none; }
   }
 {% endstylesheet %}
 
