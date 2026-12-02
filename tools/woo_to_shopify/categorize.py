@@ -49,6 +49,8 @@ RULES = [
 
 # Products whose existing category is wrong: title -> correct category.
 FIXES = {
+    "Keep Padded Knee Support": "cat:supports",  # was "Ankle Support" (photo: knee pad)
+    "Kids’ Basketball Hoop Stand – 160 cm": "cat:basketball",  # was "Kids’ Basketball – 160 cm"
     "Men’s Half-Zip Long Sleeve Training Top": "cat:t-shirts",  # was "Men’s T-Shirt" (photo)
     "Men’s Long Sleeve T-Shirt": "cat:t-shirts",  # was "Sleeve T-Shirt"
     "Koala Swim Ring": "cat:swim-safety",  # was "Disney Float" (photo)

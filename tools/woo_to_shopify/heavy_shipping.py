@@ -16,7 +16,7 @@ from sync import gql, log
 TAG = "ship:heavy"
 HEAVY = {  # exact titles always heavy (full review Nov 20 2026)
     "Olympic Hex Bar", "Volleyball Posts", "Kids’ Ride-On ATV Car", "Basketball Backboard with Rim",
-    "Kids’ Basketball – 160 cm", "Rebound Ball Stand", "Boxing Speed Ball 125 cm", "Kids’ Punching Ball – 125 cm",
+    "Kids’ Basketball Hoop Stand – 160 cm", "Rebound Ball Stand", "Boxing Speed Ball 125 cm", "Kids’ Punching Ball – 125 cm",
     "Airplane Kids’ Tricycle", "Kids’ Robot Tricycle with Seat", "Kids’ Tricycle with Seat & Backrest",
     "Balloon Kids’ Balance Bike", "Kids’ Balance Bike", "18 mm Flooring per Square Meter",
     # owner, Nov 20 2026: these are heavy too
