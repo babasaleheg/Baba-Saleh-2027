@@ -242,6 +242,7 @@ AUDIENCE_FIXES = {
     "Modest Swimsuit": "for:kids",
     "Girls’ Long Sleeve T-Shirt 2026": "for:kids",
     "Ballet Shoes Local": "for:kids",
+    "Ballet Shoes": "for:kids",
     "Kiko Modest Burkini Set": "for:women",
     "Track Women’s 3-Line Tracksuit": "for:women",
     "Track Girls’ Tracksuit – Burgundy, Fuchsia & Navy Blue": "for:kids",  # sizes 10–16 are ages
