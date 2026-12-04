@@ -49,6 +49,7 @@ RULES = [
 
 # Products whose existing category is wrong: title -> correct category.
 FIXES = {
+    "Helicopter Shape Puzzle Blocks": "cat:toys",
     "Keep Padded Knee Support": "cat:supports",  # was "Ankle Support" (photo: knee pad)
     "Kids’ Basketball Hoop Stand – 160 cm": "cat:basketball",  # was "Kids’ Basketball – 160 cm"
     "Men’s Half-Zip Long Sleeve Training Top": "cat:t-shirts",  # was "Men’s T-Shirt" (photo)
