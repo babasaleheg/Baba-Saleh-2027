@@ -49,6 +49,9 @@ RULES = [
 
 # Products whose existing category is wrong: title -> correct category.
 FIXES = {
+    "Front Swimming Snorkel": "cat:swim-training",
+    "Sports Wristband": "cat:sports-accessories",
+    "Sports Wrist Sweatband": "cat:sports-accessories",
     "Karate Chest Protector": "cat:karate",
     "Foot Protectors": "cat:taekwondo",
     "Mini Soccer Balls": "cat:football",
