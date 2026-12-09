@@ -49,6 +49,8 @@ RULES = [
 
 # Products whose existing category is wrong: title -> correct category.
 FIXES = {
+    "Backpack – Two-Tone": "cat:backpacks",
+    "Track Sports Duffel Bag – Turquoise & Black": "cat:backpacks",
     "Front Swimming Snorkel": "cat:swim-training",
     "Sports Wristband": "cat:sports-accessories",
     "Sports Wrist Sweatband": "cat:sports-accessories",
