@@ -1,34 +1,418 @@
-<article class="section main-article color-{{ section.settings.color_scheme }}">
-  <div class="page-width main-article__inner">
-    <header class="main-article__header">
-      <span class="eyebrow">{{ article.published_at | time_tag: format: 'date' }}</span>
-      <h1 class="h1">{{ article.title }}</h1>
-    </header>
-    {%- if article.image -%}
-      <div class="media media--landscape main-article__image">
-        {{ article.image | image_url: width: 2000 | image_tag: loading: 'eager', fetchpriority: 'high', sizes: '(min-width: 990px) 900px, 100vw', widths: '600, 900, 1200, 1600, 2000', alt: article.title }}
-      </div>
+{%- comment -%}
+  Blog article (Health & Fitness journal).
+  - Yellow reading-progress bar, breadcrumbs, topic, reading time, hero image with a slow zoom.
+  - Table of contents built from the article's h2 headings (sticky on desktop).
+  - Product figures inside the article (class "bj-product", written by tools/woo_to_shopify/blog_post.py).
+  - "Shop this article": live product cards for every "shop:<product-handle>" tag on the article
+    (sold-out products go last, store rule 1).
+  - Share (WhatsApp, Facebook, copy link) and related articles.
+  - BlogPosting + BreadcrumbList JSON-LD. Animations respect prefers-reduced-motion.
+{%- endcomment -%}
+{%- liquid
+  assign is_ar = false
+  if request.locale.iso_code == 'ar'
+    assign is_ar = true
+  endif
+  if is_ar
+    assign t_home = 'الرئيسية'
+    assign t_min = 'دقايق قراية'
+    assign t_toc = 'في المقال ده'
+    assign t_shop = 'تسوّق من المقال'
+    assign t_shop_sub = 'الأدوات اللي اتكلمنا عنها، متاحة دلوقتي بتوصيل لكل مصر والدفع عند الاستلام.'
+    assign t_share = 'شارك المقال'
+    assign t_copy = 'انسخ اللينك'
+    assign t_copied = 'اتنسخ!'
+    assign t_more = 'مقالات تانية'
+    assign t_by = 'فريق بابا صالح'
+    assign t_note = 'المعلومات دي للتوعية العامة ومش بديل عن استشارة الدكتور. لو عندك إصابة أو حالة صحية، استشير دكتورك قبل ما تبدأ أي برنامج تمارين.'
+  else
+    assign t_home = 'Home'
+    assign t_min = 'min read'
+    assign t_toc = 'In this article'
+    assign t_shop = 'Shop this article'
+    assign t_shop_sub = 'The gear we talked about, in stock now with delivery across Egypt and cash on delivery.'
+    assign t_share = 'Share this article'
+    assign t_copy = 'Copy link'
+    assign t_copied = 'Copied!'
+    assign t_more = 'More articles'
+    assign t_by = 'Baba Saleh team'
+    assign t_note = 'This article is general information, not medical advice. If you have an injury or a health condition, talk to your doctor before starting a new exercise plan.'
+  endif
+
+  assign words = article.content | strip_html | split: ' ' | size
+  assign minutes = words | divided_by: 200 | at_least: 1
+  assign topic = ''
+  assign shop_handles = ''
+  for tag in article.tags
+    if tag contains 'shop:'
+      assign h = tag | remove_first: 'shop:' | strip
+      assign shop_handles = shop_handles | append: h | append: ','
+    else
+      if topic == ''
+        assign topic = tag
+      endif
+    endif
+  endfor
+  assign shop_handles = shop_handles | split: ','
+  capture topic_label
+    render 'blog-topic', tag: topic
+  endcapture
+  assign article_url = request.origin | append: article.url
+  assign share_text = article.title | append: ' ' | append: article_url | url_encode
+-%}
+
+<div class="ba-progress" aria-hidden="true"><span></span></div>
+
+<article class="section ba color-{{ section.settings.color_scheme }}">
+  <header class="page-width ba-head">
+    <nav class="ba-crumbs" aria-label="Breadcrumb">
+      <a href="{{ routes.root_url }}">{{ t_home }}</a><span aria-hidden="true">/</span>
+      <a href="{{ blog.url }}">{{ blog.title }}</a><span aria-hidden="true">/</span>
+      <span aria-current="page">{{ article.title | truncatewords: 6 }}</span>
+    </nav>
+    <div class="ba-head__meta">
+      {%- if topic != '' -%}<a class="ba-topic" href="{{ blog.url }}/tagged/{{ topic | handleize }}">{% render 'blog-topic', tag: topic %}</a>{%- endif -%}
+      <span>{{ article.published_at | time_tag: format: 'date' }}</span>
+      <span aria-hidden="true">·</span>
+      <span>{{ minutes }} {{ t_min }}</span>
+    </div>
+    <h1 class="ba-title">{{ article.title }}</h1>
+    {%- if article.excerpt != blank -%}
+      <div class="ba-lead">{{ article.excerpt | strip_html }}</div>
     {%- endif -%}
-    <div class="rte">{{ article.content }}</div>
-    <a href="{{ blog.url }}" class="link-arrow"><span class="icon-flip">{% render 'icon', icon: 'arrow' %}</span>{{ 'blogs.back' | t: title: blog.title }}</a>
+  </header>
+
+  {%- if article.image -%}
+    <div class="page-width">
+      <figure class="ba-hero">
+        <span class="ba-hero__ring" aria-hidden="true"></span>
+        <div class="ba-hero__media">
+          {{ article.image | image_url: width: 2000 | image_tag: loading: 'eager', fetchpriority: 'high', sizes: '(min-width: 1200px) 1100px, 100vw', widths: '600, 900, 1200, 1600, 2000', alt: article.image.alt | default: article.title }}
+        </div>
+      </figure>
+    </div>
+  {%- endif -%}
+
+  <div class="page-width ba-layout">
+    <aside class="ba-toc" data-ba-toc hidden>
+      <details open>
+        <summary>{{ t_toc }}</summary>
+        <ol role="list"></ol>
+      </details>
+    </aside>
+
+    <div class="ba-main">
+      <div class="rte ba-content" data-ba-content>{{ article.content }}</div>
+
+      <p class="ba-note">{{ t_note }}</p>
+
+      <div class="ba-share">
+        <span class="ba-share__label">{{ t_share }}</span>
+        <a class="ba-share__btn" href="https://wa.me/?text={{ share_text }}" target="_blank" rel="noopener">{% render 'icon', icon: 'whatsapp' %}<span>WhatsApp</span></a>
+        <a class="ba-share__btn" href="https://www.facebook.com/sharer/sharer.php?u={{ article_url | url_encode }}" target="_blank" rel="noopener">{% render 'icon', icon: 'facebook' %}<span>Facebook</span></a>
+        <button type="button" class="ba-share__btn" data-ba-copy="{{ article_url }}" data-done="{{ t_copied }}"><span>{{ t_copy }}</span></button>
+      </div>
+
+      <a href="{{ blog.url }}" class="link-arrow ba-back"><span class="icon-flip">{% render 'icon', icon: 'arrow' %}</span>{{ 'blogs.back' | t: title: blog.title }}</a>
+    </div>
   </div>
+
+  {%- if shop_handles.size > 0 -%}
+    {%- capture in_stock -%}
+      {%- for h in shop_handles -%}
+        {%- assign p = all_products[h] -%}
+        {%- if p != blank and p.available -%}<li data-reveal style="--reveal-index: {{ forloop.index0 | modulo: 6 }}">{% render 'product-card', product: p, index: forloop.index0 %}</li>{%- endif -%}
+      {%- endfor -%}
+    {%- endcapture -%}
+    {%- capture sold_out -%}
+      {%- for h in shop_handles -%}
+        {%- assign p = all_products[h] -%}
+        {%- if p != blank and p.available == false -%}<li data-reveal>{% render 'product-card', product: p, index: 20 %}</li>{%- endif -%}
+      {%- endfor -%}
+    {%- endcapture -%}
+    {%- if in_stock != blank or sold_out != blank -%}
+      <section class="ba-shop" aria-labelledby="ba-shop-title">
+        <div class="page-width">
+          <div class="ba-shop__head" data-reveal>
+            <h2 id="ba-shop-title" class="ba-shop__title">{{ t_shop }}</h2>
+            <p>{{ t_shop_sub }}</p>
+          </div>
+          <ul class="product-grid ba-shop__grid" role="list">{{ in_stock }}{{ sold_out }}</ul>
+        </div>
+      </section>
+    {%- endif -%}
+  {%- endif -%}
+
+  {%- assign related = 0 -%}
+  {%- capture related_cards -%}
+    {%- for a in blog.articles -%}
+      {%- if a.id != article.id and related < 3 -%}
+        {%- assign related = related | plus: 1 -%}
+        <li data-reveal style="--reveal-index: {{ related }}">
+          <a class="ba-rel" href="{{ a.url }}">
+            <div class="ba-rel__media">
+              {%- if a.image -%}{{ a.image | image_url: width: 700 | image_tag: loading: 'lazy', sizes: '(min-width: 750px) 33vw, 100vw', widths: '350, 500, 700', alt: a.image.alt | default: a.title }}{%- endif -%}
+            </div>
+            <span class="ba-rel__date">{{ a.published_at | time_tag: format: 'date' }}</span>
+            <h3 class="ba-rel__title">{{ a.title }}</h3>
+          </a>
+        </li>
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- if related > 0 -%}
+    <section class="page-width ba-related" aria-labelledby="ba-related-title">
+      <h2 id="ba-related-title" class="ba-related__title">{{ t_more }}</h2>
+      <ul class="ba-related__grid" role="list">{{ related_cards }}</ul>
+    </section>
+  {%- endif -%}
 </article>
 
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": {{ article_url | append: '#article' | json }},
+      "mainEntityOfPage": {{ article_url | json }},
+      "url": {{ article_url | json }},
+      "headline": {{ article.title | truncate: 110 | json }},
+      "description": {{ article.excerpt_or_content | strip_html | truncate: 300 | json }},
+      {%- if article.image %}
+      "image": [{{ article.image | image_url: width: 1200 | prepend: 'https:' | json }}],
+      {%- endif %}
+      "datePublished": {{ article.published_at | date: '%Y-%m-%dT%H:%M:%S%z' | json }},
+      "dateModified": {{ article.updated_at | default: article.published_at | date: '%Y-%m-%dT%H:%M:%S%z' | json }},
+      "author": { "@type": "Organization", "name": {{ t_by | json }}, "url": {{ request.origin | append: routes.root_url | json }} },
+      "publisher": { "@id": {{ request.origin | append: '/#store' | json }} },
+      "isPartOf": { "@id": {{ request.origin | append: blog.url | append: '#blog' | json }} },
+      "articleSection": {{ topic_label | default: blog.title | json }},
+      "keywords": {{ topic_label | json }},
+      "wordCount": {{ words }},
+      "inLanguage": {{ request.locale.iso_code | json }}
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": {{ t_home | json }}, "item": {{ request.origin | append: routes.root_url | json }} },
+        { "@type": "ListItem", "position": 2, "name": {{ blog.title | json }}, "item": {{ request.origin | append: blog.url | json }} },
+        { "@type": "ListItem", "position": 3, "name": {{ article.title | json }}, "item": {{ article_url | json }} }
+      ]
+    }
+  ]
+}
+</script>
+
+<script>
+  (() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const content = document.querySelector('[data-ba-content]');
+    const bar = document.querySelector('.ba-progress span');
+
+    // Reading progress
+    if (content && bar) {
+      const update = () => {
+        const r = content.getBoundingClientRect();
+        const total = r.height - window.innerHeight * 0.6;
+        const done = Math.min(1, Math.max(0, -r.top / (total > 0 ? total : 1)));
+        bar.style.transform = `scaleX(${done})`;
+      };
+      window.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+      update();
+    }
+
+    // Table of contents from h2 headings
+    const toc = document.querySelector('[data-ba-toc]');
+    const heads = content ? [...content.querySelectorAll('h2')] : [];
+    if (toc && heads.length > 1) {
+      const list = toc.querySelector('ol');
+      const links = heads.map((h, i) => {
+        if (!h.id) h.id = 'part-' + (i + 1);
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = '#' + h.id;
+        a.textContent = h.textContent;
+        li.append(a);
+        list.append(li);
+        return a;
+      });
+      toc.hidden = false;
+      if (window.matchMedia('(max-width: 989px)').matches) toc.querySelector('details').open = false;
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (!e.isIntersecting) continue;
+              links.forEach((l) => l.classList.toggle('is-active', l.hash === '#' + e.target.id));
+            }
+          },
+          { rootMargin: '0px 0px -70% 0px' }
+        );
+        heads.forEach((h) => io.observe(h));
+      }
+    }
+
+    // Reveal article blocks as they scroll in
+    if (content && !reduce && 'IntersectionObserver' in window) {
+      const blocks = content.querySelectorAll(':scope > h2, :scope > figure, :scope > .bj-product, :scope > blockquote, :scope > ul, :scope > ol');
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (e.isIntersecting) {
+              e.target.classList.add('ba-in');
+              io.unobserve(e.target);
+            }
+          }
+        },
+        { rootMargin: '0px 0px -10% 0px' }
+      );
+      blocks.forEach((b) => {
+        b.classList.add('ba-fade');
+        io.observe(b);
+      });
+    }
+
+    // Copy link
+    document.querySelectorAll('[data-ba-copy]').forEach((btn) =>
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.baCopy);
+          const label = btn.querySelector('span');
+          const before = label.textContent;
+          label.textContent = btn.dataset.done;
+          setTimeout(() => (label.textContent = before), 1800);
+        } catch (e) {}
+      })
+    );
+  })();
+</script>
+
 {% stylesheet %}
-  .main-article__inner {
-    display: grid;
-    gap: 2rem;
-    max-width: 56rem;
-  }
+  .ba { --ba-yellow: #febd19; --ba-ink: #0a0a0a; padding-block: 1.5rem 4rem; }
 
-  .main-article__header {
-    display: grid;
-    gap: 0.75rem;
-  }
+  .ba-progress { position: fixed; inset: 0 0 auto; height: 4px; z-index: 60; pointer-events: none; }
+  .ba-progress span { display: block; height: 100%; background: #febd19; transform: scaleX(0); transform-origin: left; }
+  [dir='rtl'] .ba-progress span { transform-origin: right; }
 
-  .main-article .rte {
-    font-size: 1.0625rem;
-    line-height: 1.75;
+  .ba-head { display: grid; gap: 1rem; max-width: 52rem; margin-block-end: 2rem; }
+  .ba-crumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.8125rem; color: var(--color-muted); }
+  .ba-crumbs a { color: inherit; text-decoration: none; }
+  .ba-crumbs a:hover { text-decoration: underline; }
+  .ba-head__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font-size: 0.875rem; color: var(--color-muted); }
+  .ba-topic {
+    background: var(--ba-yellow);
+    color: var(--ba-ink);
+    font-weight: 700;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    text-decoration: none;
+  }
+  .ba-title { margin: 0; font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.08; letter-spacing: -0.02em; animation: ba-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .ba-lead { font-size: 1.1875rem; line-height: 1.6; color: var(--color-muted); animation: ba-rise 0.7s 0.12s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+  .ba-hero { position: relative; margin: 0 0 2.5rem; }
+  .ba-hero__media { position: relative; overflow: hidden; border-radius: 1.5rem; aspect-ratio: 16 / 9; background: #f6f6f4; }
+  .ba-hero__media img { width: 100%; height: 100%; object-fit: cover; animation: ba-zoom 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .ba-hero__ring { position: absolute; z-index: 1; width: 7rem; height: 7rem; inset-inline-end: -1.25rem; top: -1.75rem; border: 1rem solid var(--ba-yellow); border-radius: 50%; animation: ba-float 7s ease-in-out infinite; }
+  @media screen and (max-width: 749px) { .ba-hero__media { aspect-ratio: 4 / 3; border-radius: 1rem; } .ba-hero__ring { width: 4rem; height: 4rem; border-width: 0.6rem; inset-inline-end: -0.5rem; } }
+
+  .ba-layout { display: grid; gap: 2rem; }
+  @media screen and (min-width: 990px) {
+    .ba-layout { grid-template-columns: 15rem minmax(0, 46rem); justify-content: center; gap: 4rem; }
+    .ba-toc { position: sticky; top: 6rem; align-self: start; }
+  }
+  .ba-toc details { border: 1.5px solid rgba(10, 10, 10, 0.12); border-radius: 1rem; padding: 1rem 1.25rem; }
+  .ba-toc summary { cursor: pointer; font-weight: 700; list-style: none; }
+  .ba-toc summary::-webkit-details-marker { display: none; }
+  .ba-toc ol { display: grid; gap: 0.6rem; margin: 0.9rem 0 0; padding: 0; list-style: none; counter-reset: toc; }
+  .ba-toc li { counter-increment: toc; }
+  .ba-toc a { display: grid; grid-template-columns: 1.6rem 1fr; gap: 0.25rem; font-size: 0.875rem; line-height: 1.4; color: var(--color-muted); text-decoration: none; transition: color 0.2s ease; }
+  .ba-toc a::before { content: counter(toc, decimal-leading-zero); font-weight: 700; color: rgba(10, 10, 10, 0.35); }
+  .ba-toc a:hover, .ba-toc a.is-active { color: var(--ba-ink); }
+  .ba-toc a.is-active::before { color: var(--ba-ink); box-shadow: inset 0 -0.45em 0 var(--ba-yellow); }
+
+  .ba-content { font-size: 1.0625rem; line-height: 1.8; }
+  [dir='rtl'] .ba-content { font-size: 1.125rem; line-height: 1.9; }
+  .ba-content h2 { position: relative; margin: 2.75rem 0 1rem; padding-inline-start: 1rem; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.2; scroll-margin-top: 6rem; }
+  .ba-content h2::before { content: ''; position: absolute; inset-inline-start: 0; top: 0.15em; bottom: 0.15em; width: 0.35rem; border-radius: 999px; background: var(--ba-yellow); }
+  .ba-content h3 { margin: 2rem 0 0.6rem; font-size: 1.25rem; }
+  .ba-content ul li::marker { color: #b98600; }
+  .ba-content blockquote { margin: 2rem 0; padding: 1.25rem 1.5rem; border-radius: 1rem; background: #fff8e5; border-inline-start: 0.35rem solid var(--ba-yellow); font-weight: 600; }
+  .ba-content a { color: inherit; text-decoration-color: var(--ba-yellow); text-decoration-thickness: 0.18em; text-underline-offset: 0.18em; }
+
+  .ba-content .bj-product {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 1.25rem;
+    align-items: center;
+    margin: 2rem 0;
+    padding: 1rem;
+    border-radius: 1.25rem;
+    background: #f6f6f4;
+    text-decoration: none;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .ba-content .bj-product:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(10, 10, 10, 0.1); }
+  .ba-content .bj-product img { width: 7.5rem; height: 7.5rem; object-fit: contain; background: #fff; border-radius: 0.9rem; margin: 0; }
+  .ba-content .bj-product strong { display: block; font-size: 1.0625rem; line-height: 1.35; }
+  .ba-content .bj-product span { display: inline-block; margin-top: 0.35rem; font-weight: 700; font-size: 0.875rem; box-shadow: inset 0 -0.45em 0 rgba(254, 189, 25, 0.6); }
+  .ba-content .bj-product p { margin: 0; }
+
+  .ba-fade { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .ba-fade.ba-in { opacity: 1; transform: none; }
+
+  .ba-note { margin: 2.5rem 0 0; padding: 1rem 1.25rem; border-radius: 0.9rem; background: #f6f6f4; font-size: 0.875rem; line-height: 1.6; color: var(--color-muted); }
+
+  .ba-share { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-block: 2rem 1.5rem; }
+  .ba-share__label { font-weight: 700; margin-inline-end: 0.25rem; }
+  .ba-share__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0 1.1rem;
+    border: 1.5px solid var(--ba-ink);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ba-ink);
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.875rem;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+  }
+  .ba-share__btn:hover { background: var(--ba-yellow); transform: translateY(-2px); }
+  .ba-share__btn .icon { width: 1.1rem; height: 1.1rem; }
+
+  .ba-shop { margin-block-start: 4rem; padding-block: 3rem; background: #fff8e5; }
+  .ba-shop__head { display: grid; gap: 0.4rem; margin-block-end: 2rem; }
+  .ba-shop__head p { margin: 0; color: var(--color-muted); }
+  .ba-shop__title { margin: 0; font-size: clamp(1.6rem, 3vw, 2.25rem); }
+
+  .ba-related { margin-block-start: 4rem; }
+  .ba-related__title { margin: 0 0 1.5rem; font-size: clamp(1.5rem, 3vw, 2rem); }
+  .ba-related__grid { display: grid; gap: 1.75rem; margin: 0; padding: 0; list-style: none; }
+  @media screen and (min-width: 750px) { .ba-related__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ba-rel { display: grid; gap: 0.6rem; color: inherit; text-decoration: none; }
+  .ba-rel__media { overflow: hidden; border-radius: 1rem; aspect-ratio: 4 / 3; background: #f6f6f4; }
+  .ba-rel__media img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .ba-rel:hover .ba-rel__media img { transform: scale(1.06); }
+  .ba-rel__date { font-size: 0.8125rem; color: var(--color-muted); }
+  .ba-rel__title { margin: 0; font-size: 1.125rem; line-height: 1.3; }
+
+  @keyframes ba-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes ba-zoom { from { transform: scale(1.08); } to { transform: scale(1); } }
+  @keyframes ba-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(10px); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ba-title, .ba-lead, .ba-hero__media img, .ba-hero__ring { animation: none !important; }
+    .ba-fade { opacity: 1; transform: none; transition: none; }
+    .ba-content .bj-product, .ba-share__btn, .ba-rel__media img { transition: none; }
   }
 {% endstylesheet %}
 

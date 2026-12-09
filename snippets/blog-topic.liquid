@@ -1,0 +1,42 @@
+{%- comment -%}
+  Prints a Health & Fitness blog topic tag in the shopper's language (rule 5: no English on Arabic pages).
+  Usage: {% render 'blog-topic', tag: tag %}. Every topic used by tools/woo_to_shopify/blog_post.py must be listed here.
+{%- endcomment -%}
+{%- liquid
+  assign label = tag
+  if request.locale.iso_code == 'ar'
+    case tag
+      when 'Home Workouts'
+        assign label = 'تمارين في البيت'
+      when 'Strength Training'
+        assign label = 'تمارين القوة'
+      when 'Cardio'
+        assign label = 'كارديو'
+      when 'Running'
+        assign label = 'الجري'
+      when 'Swimming'
+        assign label = 'السباحة'
+      when 'Yoga & Mobility'
+        assign label = 'يوجا ومرونة'
+      when 'Nutrition'
+        assign label = 'التغذية'
+      when 'Recovery'
+        assign label = 'الاستشفاء'
+      when 'Kids & Family'
+        assign label = 'الأطفال والعيلة'
+      when 'Team Sports'
+        assign label = 'الرياضات الجماعية'
+      when 'Combat Sports'
+        assign label = 'رياضات الدفاع عن النفس'
+      when 'Racket Sports'
+        assign label = 'رياضات المضرب'
+      when 'Gear Guides'
+        assign label = 'دليل اختيار الأدوات'
+      when 'Weight Loss'
+        assign label = 'خسارة الوزن'
+      when 'Outdoor & Camping'
+        assign label = 'الخروج والتخييم'
+    endcase
+  endif
+  echo label
+-%}

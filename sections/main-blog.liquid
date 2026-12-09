@@ -1,65 +1,340 @@
-<section class="section main-blog color-{{ section.settings.color_scheme }}">
-  <div class="page-width">
-    <h1 class="h1 main-blog__title">{{ blog.title }}</h1>
+{%- comment -%}
+  Blog listing (Health & Fitness journal).
+  - Black hero with animated brand-yellow shapes, breadcrumbs and topic chips (article tags;
+    tags starting with "shop:" only link products to an article and are never shown).
+  - Page 1 without a topic filter: the newest article as a large featured card, then the grid.
+  - Blog + BreadcrumbList JSON-LD. Animations respect prefers-reduced-motion.
+{%- endcomment -%}
+{%- liquid
+  assign is_ar = false
+  if request.locale.iso_code == 'ar'
+    assign is_ar = true
+  endif
+  if is_ar
+    assign t_kicker = 'مجلة بابا صالح'
+    assign t_intro = 'نصايح لياقة وصحة عملية، تمارين تقدر تعملها في البيت أو الجيم، وأدلة تختار بيها أدواتك الرياضية صح.'
+    assign t_all = 'كل المواضيع'
+    assign t_read = 'اقرأ المقال'
+    assign t_min = 'دقايق قراية'
+    assign t_home = 'الرئيسية'
+    assign t_latest = 'أحدث مقال'
+    assign t_cta_title = 'جاهز تبدأ؟'
+    assign t_cta_text = 'كل أدوات اللياقة اللي محتاجها، توصيل لكل مصر والدفع عند الاستلام.'
+    assign t_cta_btn = 'تسوّق أدوات اللياقة'
+    assign t_empty = 'مقالات جديدة جاية قريب.'
+  else
+    assign t_kicker = 'The Baba Saleh Journal'
+    assign t_intro = 'Practical health and fitness tips, workouts you can do at home or in the gym, and guides to choosing the right sports gear.'
+    assign t_all = 'All topics'
+    assign t_read = 'Read article'
+    assign t_min = 'min read'
+    assign t_home = 'Home'
+    assign t_latest = 'Latest article'
+    assign t_cta_title = 'Ready to start?'
+    assign t_cta_text = 'All the fitness gear you need, delivered across Egypt with cash on delivery.'
+    assign t_cta_btn = 'Shop fitness gear'
+    assign t_empty = 'New articles are coming soon.'
+  endif
+  assign shop_url = section.settings.shop_collection.url | default: routes.all_products_collection_url
+-%}
+
+<section class="section bj color-{{ section.settings.color_scheme }}">
+  <header class="bj-hero">
+    <div class="bj-hero__shapes" aria-hidden="true">
+      <span class="bj-shape bj-shape--ring"></span>
+      <span class="bj-shape bj-shape--dot"></span>
+      <span class="bj-shape bj-shape--pill"></span>
+      <span class="bj-shape bj-shape--ring-sm"></span>
+      <svg class="bj-shape bj-shape--pulse" viewBox="0 0 240 60" fill="none"><path d="M0 30h70l12-22 18 44 16-34 10 12h114" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg>
+    </div>
+    <div class="page-width bj-hero__inner">
+      <nav class="bj-crumbs" aria-label="Breadcrumb">
+        <a href="{{ routes.root_url }}">{{ t_home }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ blog.title }}</span>
+      </nav>
+      <span class="bj-kicker">{{ t_kicker }}</span>
+      <h1 class="bj-hero__title">{{ blog.title }}{% if current_tags %} <span class="bj-hero__tag">· {% render 'blog-topic', tag: current_tags.first %}</span>{% endif %}</h1>
+      <p class="bj-hero__intro">{{ t_intro }}</p>
+      {%- assign shown_tags = 0 -%}
+      {%- capture chips -%}
+        {%- for tag in blog.all_tags -%}
+          {%- unless tag contains 'shop:' -%}
+            {%- assign shown_tags = shown_tags | plus: 1 -%}
+            <li><a class="bj-chip{% if current_tags contains tag %} is-active{% endif %}" href="{{ blog.url }}/tagged/{{ tag | handleize }}">{% render 'blog-topic', tag: tag %}</a></li>
+          {%- endunless -%}
+        {%- endfor -%}
+      {%- endcapture -%}
+      {%- if shown_tags > 0 -%}
+        <ul class="bj-chips" role="list">
+          <li><a class="bj-chip{% unless current_tags %} is-active{% endunless %}" href="{{ blog.url }}">{{ t_all }}</a></li>
+          {{ chips }}
+        </ul>
+      {%- endif -%}
+    </div>
+  </header>
+
+  <div class="page-width bj-body">
     {%- paginate blog.articles by 12 -%}
-      <ul class="main-blog__grid" role="list">
+      {%- if blog.articles.size == 0 -%}
+        <p class="bj-empty">{{ t_empty }}</p>
+      {%- endif -%}
+      {%- assign feature = false -%}
+      {%- if paginate.current_page == 1 and current_tags == blank and blog.articles.size > 0 -%}
+        {%- assign feature = true -%}
+      {%- endif -%}
+      <ul class="bj-grid" role="list">
         {%- for article in blog.articles -%}
-          <li data-reveal style="--reveal-index: {{ forloop.index0 | modulo: 3 }}">
-            <a href="{{ article.url }}" class="article-card">
-              <div class="media media--landscape">
+          {%- liquid
+            assign words = article.content | strip_html | split: ' ' | size
+            assign minutes = words | divided_by: 200 | at_least: 1
+            assign topic = ''
+            for tag in article.tags
+              unless tag contains 'shop:'
+                assign topic = tag
+                break
+              endunless
+            endfor
+            assign big = false
+            if feature and forloop.first
+              assign big = true
+            endif
+          -%}
+          <li class="{% if big %}bj-grid__feature{% endif %}" data-reveal style="--reveal-index: {{ forloop.index0 | modulo: 3 }}">
+            <a href="{{ article.url }}" class="bj-card{% if big %} bj-card--feature{% endif %}">
+              <div class="bj-card__media">
                 {%- if article.image -%}
-                  {{ article.image | image_url: width: 1000 | image_tag: loading: 'lazy', sizes: '(min-width: 990px) 33vw, 100vw', widths: '400, 600, 800, 1000', alt: article.title }}
+                  {%- if big -%}
+                    {{ article.image | image_url: width: 1600 | image_tag: loading: 'eager', fetchpriority: 'high', sizes: '(min-width: 990px) 60vw, 100vw', widths: '500, 800, 1100, 1400, 1600', alt: article.image.alt | default: article.title }}
+                  {%- else -%}
+                    {{ article.image | image_url: width: 900 | image_tag: loading: 'lazy', sizes: '(min-width: 990px) 33vw, (min-width: 750px) 50vw, 100vw', widths: '400, 600, 900', alt: article.image.alt | default: article.title }}
+                  {%- endif -%}
                 {%- else -%}
                   {{ 'lifestyle-1' | placeholder_svg_tag: 'placeholder-svg' }}
                 {%- endif -%}
+                {%- if topic != '' -%}<span class="bj-card__topic">{% render 'blog-topic', tag: topic %}</span>{%- endif -%}
               </div>
-              <span class="eyebrow">{{ article.published_at | time_tag: format: 'date' }}</span>
-              <h2 class="h3">{{ article.title }}</h2>
-              <p class="text-muted">{{ article.excerpt_or_content | strip_html | truncatewords: 24 }}</p>
+              <div class="bj-card__body">
+                {%- if big -%}<span class="bj-kicker bj-kicker--dark">{{ t_latest }}</span>{%- endif -%}
+                <span class="bj-meta">{{ article.published_at | time_tag: format: 'date' }} · {{ minutes }} {{ t_min }}</span>
+                <h2 class="bj-card__title">{{ article.title }}</h2>
+                <p class="bj-card__excerpt">{{ article.excerpt_or_content | strip_html | truncatewords: 26 }}</p>
+                <span class="bj-card__more">{{ t_read }} <span class="bj-arrow" aria-hidden="true">{% if is_ar %}←{% else %}→{% endif %}</span></span>
+              </div>
             </a>
           </li>
         {%- endfor -%}
       </ul>
       {%- if paginate.pages > 1 -%}{% render 'pagination', paginate: paginate %}{%- endif -%}
     {%- endpaginate -%}
+
+    <aside class="bj-cta" data-reveal>
+      <span class="bj-cta__ring" aria-hidden="true"></span>
+      <div>
+        <h2 class="bj-cta__title">{{ t_cta_title }}</h2>
+        <p>{{ t_cta_text }}</p>
+      </div>
+      <a class="bj-cta__btn" href="{{ shop_url }}">{{ t_cta_btn }}</a>
+    </aside>
   </div>
 </section>
 
+{%- assign blog_url = request.origin | append: blog.url -%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Blog",
+      "@id": {{ blog_url | append: '#blog' | json }},
+      "url": {{ blog_url | json }},
+      "name": {{ blog.title | json }},
+      "description": {{ t_intro | json }},
+      "inLanguage": {{ request.locale.iso_code | json }},
+      "publisher": { "@id": {{ request.origin | append: '/#store' | json }} },
+      "blogPost": [
+        {%- for article in blog.articles limit: 12 -%}
+        {
+          "@type": "BlogPosting",
+          "headline": {{ article.title | json }},
+          "url": {{ request.origin | append: article.url | json }},
+          "datePublished": {{ article.published_at | date: '%Y-%m-%dT%H:%M:%S%z' | json }}
+          {%- if article.image %},
+          "image": {{ article.image | image_url: width: 1200 | prepend: 'https:' | json }}
+          {%- endif %}
+        }{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": {{ t_home | json }}, "item": {{ request.origin | append: routes.root_url | json }} },
+        { "@type": "ListItem", "position": 2, "name": {{ blog.title | json }}, "item": {{ blog_url | json }} }
+      ]
+    }
+  ]
+}
+</script>
+
 {% stylesheet %}
-  .main-blog__title {
-    margin-block-end: 2rem;
-  }
+  .bj { --bj-yellow: #febd19; --bj-ink: #0a0a0a; padding-block-end: 4rem; }
 
-  .main-blog__grid {
-    display: grid;
-    gap: 2.5rem 1.5rem;
+  .bj-hero {
+    position: relative;
+    overflow: hidden;
+    background: var(--bj-ink);
+    color: #fff;
+    padding-block: 3rem 2.75rem;
+    margin-block-end: 2.5rem;
+  }
+  .bj-hero__inner { position: relative; z-index: 1; display: grid; gap: 1rem; max-width: 60rem; }
+  .bj-crumbs { display: flex; gap: 0.5rem; font-size: 0.8125rem; color: rgba(255, 255, 255, 0.65); }
+  .bj-crumbs a { color: inherit; text-decoration: none; }
+  .bj-crumbs a:hover { color: var(--bj-yellow); }
+  .bj-kicker {
+    justify-self: start;
+    background: var(--bj-yellow);
+    color: var(--bj-ink);
+    font-weight: 700;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+  }
+  .bj-hero__title {
     margin: 0;
+    font-size: clamp(2.25rem, 6vw, 4rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: #fff;
   }
+  .bj-hero__tag { color: var(--bj-yellow); }
+  .bj-hero__intro { margin: 0; max-width: 40rem; font-size: 1.0625rem; line-height: 1.6; color: rgba(255, 255, 255, 0.8); }
 
-  @media screen and (min-width: 750px) {
-    .main-blog__grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media screen and (min-width: 990px) {
-    .main-blog__grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  .article-card {
-    display: grid;
-    gap: 0.75rem;
+  .bj-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+  .bj-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border: 1.5px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 600;
     text-decoration: none;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  }
+  .bj-chip:hover { border-color: var(--bj-yellow); transform: translateY(-2px); }
+  .bj-chip.is-active { background: var(--bj-yellow); border-color: var(--bj-yellow); color: var(--bj-ink); }
+
+  .bj-hero__shapes { position: absolute; inset: 0; pointer-events: none; color: var(--bj-yellow); }
+  .bj-shape { position: absolute; display: block; }
+  .bj-shape--ring { width: 22rem; height: 22rem; inset-inline-end: -6rem; top: -7rem; border: 2.75rem solid var(--bj-yellow); border-radius: 50%; opacity: 0.9; animation: bj-float 9s ease-in-out infinite; }
+  .bj-shape--ring-sm { width: 5rem; height: 5rem; inset-inline-end: 24%; bottom: 1.5rem; border: 0.6rem solid rgba(254, 189, 25, 0.55); border-radius: 50%; animation: bj-float 7s ease-in-out -2s infinite; }
+  .bj-shape--dot { width: 1.25rem; height: 1.25rem; inset-inline-end: 30%; top: 2.5rem; background: var(--bj-yellow); border-radius: 50%; animation: bj-bob 4s ease-in-out infinite; }
+  .bj-shape--pill { width: 8rem; height: 2.25rem; inset-inline-end: 6%; bottom: 2rem; background: rgba(255, 255, 255, 0.08); border-radius: 999px; transform: rotate(-18deg); animation: bj-spin-soft 12s linear infinite; }
+  .bj-shape--pulse { width: 15rem; inset-inline-end: 10%; top: 45%; opacity: 0.85; }
+  .bj-shape--pulse path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: bj-draw 3.2s ease-in-out infinite; }
+  @media screen and (max-width: 749px) {
+    .bj-shape--ring { width: 12rem; height: 12rem; border-width: 1.6rem; top: -4rem; inset-inline-end: -4rem; opacity: 0.55; }
+    .bj-shape--pulse, .bj-shape--pill { display: none; }
+  }
+  @keyframes bj-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, 14px, 0) rotate(6deg); } }
+  @keyframes bj-bob { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.5); } }
+  @keyframes bj-spin-soft { from { transform: rotate(-18deg); } to { transform: rotate(342deg); } }
+  @keyframes bj-draw { 0% { stroke-dashoffset: 1; } 55%, 100% { stroke-dashoffset: 0; } }
+
+  .bj-grid { display: grid; gap: 2rem 1.5rem; margin: 0; padding: 0; list-style: none; }
+  @media screen and (min-width: 750px) { .bj-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media screen and (min-width: 990px) {
+    .bj-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .bj-grid__feature { grid-column: 1 / -1; }
+    .bj-card--feature { grid-template-columns: 1.4fr 1fr; align-items: center; gap: 2.5rem; }
+    .bj-card--feature .bj-card__title { font-size: clamp(1.75rem, 2.6vw, 2.5rem); }
   }
 
-  .article-card img {
-    transition: transform 0.6s ease;
+  .bj-card {
+    display: grid;
+    gap: 1rem;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
+  .bj-card__media { position: relative; overflow: hidden; border-radius: 1.25rem; aspect-ratio: 4 / 3; background: #f6f6f4; }
+  .bj-card--feature .bj-card__media { aspect-ratio: 16 / 10; }
+  .bj-card__media img, .bj-card__media svg { width: 100%; height: 100%; object-fit: cover; transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .bj-card__media::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 0.4rem;
+    background: var(--bj-yellow);
+    transform: scaleX(0);
+    transform-origin: inline-start;
+    transition: transform 0.45s ease;
+  }
+  .bj-card:hover .bj-card__media img { transform: scale(1.06); }
+  .bj-card:hover .bj-card__media::after { transform: scaleX(1); }
+  .bj-card__topic {
+    position: absolute;
+    top: 0.85rem;
+    inset-inline-start: 0.85rem;
+    background: var(--bj-yellow);
+    color: var(--bj-ink);
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+  .bj-card__body { display: grid; gap: 0.5rem; align-content: start; }
+  .bj-kicker--dark { background: var(--bj-ink); color: var(--bj-yellow); }
+  .bj-meta { font-size: 0.8125rem; color: var(--color-muted); }
+  .bj-card__title { margin: 0; font-size: 1.3rem; line-height: 1.25; letter-spacing: -0.01em; }
+  .bj-card__excerpt { margin: 0; color: var(--color-muted); line-height: 1.6; }
+  .bj-card__more { display: inline-flex; gap: 0.4rem; align-items: center; font-weight: 700; box-shadow: inset 0 -0.45em 0 rgba(254, 189, 25, 0.55); justify-self: start; }
+  .bj-arrow { display: inline-block; transition: transform 0.25s ease; }
+  .bj-card:hover .bj-arrow { transform: translateX(4px); }
+  [dir='rtl'] .bj-card:hover .bj-arrow { transform: translateX(-4px); }
+  .bj-empty { font-size: 1.125rem; }
 
-  .article-card:hover img {
-    transform: scale(1.04);
+  .bj-cta {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    gap: 1.25rem;
+    align-items: center;
+    margin-block-start: 4rem;
+    padding: 2.25rem;
+    border-radius: 1.5rem;
+    background: var(--bj-yellow);
+    color: var(--bj-ink);
+  }
+  .bj-cta p { margin: 0.25rem 0 0; }
+  .bj-cta__title { margin: 0; font-size: clamp(1.5rem, 3vw, 2.25rem); color: var(--bj-ink); }
+  .bj-cta__ring { position: absolute; width: 14rem; height: 14rem; inset-inline-end: -4rem; bottom: -6rem; border: 2rem solid rgba(10, 10, 10, 0.08); border-radius: 50%; animation: bj-float 8s ease-in-out infinite; }
+  .bj-cta__btn {
+    position: relative;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 3rem;
+    padding: 0 1.75rem;
+    border-radius: 0.75rem;
+    background: var(--bj-ink);
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .bj-cta__btn:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(10, 10, 10, 0.25); }
+  @media screen and (min-width: 750px) { .bj-cta { grid-template-columns: 1fr auto; padding: 2.75rem 3rem; } .bj-cta__btn { justify-self: end; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bj-shape, .bj-shape--pulse path, .bj-cta__ring { animation: none !important; }
+    .bj-shape--pulse path { stroke-dashoffset: 0; }
+    .bj-card, .bj-card__media img, .bj-arrow, .bj-chip { transition: none; }
   }
 {% endstylesheet %}
 
@@ -67,7 +342,8 @@
 {
   "name": "t:sections.main_blog.name",
   "settings": [
-    { "type": "color_scheme", "id": "color_scheme", "default": "scheme-1", "label": "t:settings.color_scheme" }
+    { "type": "color_scheme", "id": "color_scheme", "default": "scheme-1", "label": "t:settings.color_scheme" },
+    { "type": "collection", "id": "shop_collection", "label": "Shop button collection" }
   ]
 }
 {% endschema %}
