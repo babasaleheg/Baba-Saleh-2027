@@ -49,7 +49,7 @@ RULES = [
 
 # Products whose existing category is wrong: title -> correct category.
 FIXES = {
-    "Forearm Power Grip Exerciser": "cat:fitness-accessories",
+    "Figure-8 Resistance Band": "cat:resistance-bands",
     "Backpack – Two-Tone": "cat:backpacks",
     "Track Sports Duffel Bag – Turquoise & Black": "cat:backpacks",
     "Front Swimming Snorkel": "cat:swim-training",
