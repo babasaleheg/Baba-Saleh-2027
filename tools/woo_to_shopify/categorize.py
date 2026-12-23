@@ -49,6 +49,8 @@ RULES = [
 
 # Products whose existing category is wrong: title -> correct category.
 FIXES = {
+    "Sweatshirt Zip Track": "cat:jackets",
+    "Hooded Sweatshirt Navy Blue": "cat:jackets",
     "Asics Wrestling Shoes": "cat:martial-arts-gear",
     "Karate Hand Guard – Red & Blue": "cat:karate",
     "Figure-8 Resistance Band": "cat:resistance-bands",
