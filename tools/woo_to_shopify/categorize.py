@@ -49,6 +49,7 @@ RULES = [
 
 # Products whose existing category is wrong: title -> correct category.
 FIXES = {
+    "Women's Waterproof Track Pants": "cat:pants",
     "Sweatshirt Zip Track": "cat:jackets",
     "Hooded Sweatshirt Navy Blue": "cat:jackets",
     "Asics Wrestling Shoes": "cat:martial-arts-gear",
