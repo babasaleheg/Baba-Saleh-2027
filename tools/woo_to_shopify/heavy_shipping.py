@@ -23,6 +23,8 @@ HEAVY = {  # exact titles always heavy (full review Nov 20 2026)
     "Dome-Shaped Tent – 6 People", "Dome-Shaped Tent – 8 People", "Easy Open Camping Tent", "Triceps Bar",
     "Zigzag Bar 25 mm", "Kids’ Ride-On Car", "Kids’ Excavator Ride-On Car", "2-Wheel Scooter", "Large Trophy 95 cm",
     "Volleyball Net with Wire", "Mini Tennis Net", "Kids’ Boxing Stand",
+    # renamed Dec 2026, still heavy
+    "Kids’ Balance Bike – Balloon Dog", "Kids’ Swing Car Ride-On", "Wall-Mounted Speed Bag Platform – Boxing",
 }
 LIGHT = {"Boxing Sandbag", "Venum Punching Bag", "Training Sandbag"}  # small, light
 
