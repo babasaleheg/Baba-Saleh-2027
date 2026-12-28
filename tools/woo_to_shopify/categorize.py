@@ -49,6 +49,12 @@ RULES = [
 
 # Products whose existing category is wrong: title -> correct category.
 FIXES = {
+    "Winter Leather Gloves – Black": "cat:sports-accessories",
+    "Winter Gloves – Grey Leather Palm": "cat:sports-accessories",
+    "TRINX Soft Saddle Cover": "cat:cycling",
+    "GOMA Multi-Tool Set": "cat:cycling",
+    "Asics Knee Pads": "cat:supports",
+    "Kids' Swim Briefs": "cat:kids-swimwear",
     "Women's Waterproof Track Pants": "cat:pants",
     "Sweatshirt Zip Track": "cat:jackets",
     "Hooded Sweatshirt Navy Blue": "cat:jackets",
