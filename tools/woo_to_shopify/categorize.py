@@ -49,6 +49,7 @@ RULES = [
 
 # Products whose existing category is wrong: title -> correct category.
 FIXES = {
+    "TRINX Tool Wrench Set": "cat:cycling",
     "Winter Leather Gloves – Black": "cat:sports-accessories",
     "Winter Gloves – Grey Leather Palm": "cat:sports-accessories",
     "TRINX Soft Saddle Cover": "cat:cycling",
