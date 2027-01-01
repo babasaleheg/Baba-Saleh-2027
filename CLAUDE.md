@@ -63,7 +63,8 @@ never bypass or undo them, in any change, app, script or scheduled task.
     (rule 8). It comes back only when it has a photo and someone sets it Active again.
 
 ## Working on the theme
-- Live theme: `gid://shopify/OnlineStoreTheme/166776471600`. Push with
-  `python3 tools/woo_to_shopify/push_files.py 166776471600 <files>` after checking the live
+- Live theme: `gid://shopify/OnlineStoreTheme/167216709680` ("November offers", live since Dec 2026; check `themes { role }`
+  first, it can change). Push with
+  `python3 tools/woo_to_shopify/push_files.py 167216709680 <files>` after checking the live
   file still matches git (someone may have edited it in the theme editor).
 - Push a section's schema before a template that uses a new setting.

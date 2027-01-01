@@ -294,17 +294,18 @@
     "flash_sale": {
       "type": "flash-sale",
       "settings": {
-        "eyebrow": "Limited time",
-        "heading": "Flash sale",
-        "text": "Big savings on gym, football and training gear — while stock lasts.",
-        "end_date": "",
-        "collection": "sale",
+        "eyebrow": "Until Nov 30",
+        "heading": "November Sale",
+        "text": "Up to 29% off kids’ toys, swim and gym gear. Last day Monday, Nov 30, 11:59 pm.",
+        "end_date": "2026-11-30 23:59:59 +0200",
+        "collection": "november-offers",
         "products_to_show": 10,
-        "button_label": "Shop the sale",
+        "button_label": "Shop the November Sale",
         "color_scheme": "scheme-6",
         "padding_top": 24,
         "padding_bottom": 40
-      }
+      },
+      "disabled": true
     },
     "categories": {
       "type": "collection-list",
@@ -868,9 +869,22 @@
           "table-tennis-racket-set"
         ]
       }
+    },
+    "new_year_2027": {
+      "type": "new-year-2027",
+      "settings": {
+        "enabled": true,
+        "show_until": "2027-01-15",
+        "collection_1": "gym-equipment",
+        "collection_2": "new-arrivals",
+        "plan_link": "/blogs/health-fitness/strength-training-for-beginners-new-year",
+        "padding_top": 72,
+        "padding_bottom": 72
+      }
     }
   },
   "order": [
+    "new_year_2027",
     "hero",
     "usp",
     "sports",
