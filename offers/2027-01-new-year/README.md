@@ -2,7 +2,7 @@
 
 Owner (Jan 1 2027, handwritten list): 10% men's tracksuits; 15% kids' and women's tracksuits; 20% sweatshirts;
 10% all toys (kids' toys + beach toys); 10% sneakers sizes 41, 42, 43. Last line of the note unreadable: not applied.
-End date Jan 31 chosen by default (owner had not set one).
+End date Jan 31, confirmed by the owner Jan 1. The PDF (`offers.pdf`, 169 items) adds 354005 and 354205: neither is on the website.
 
 - First version (Jan 1 00:27 UTC, from the handwritten note, files in `v1-note/`) was restored at 11:04 UTC when the
   owner sent the exact sheet `offers.xlsx` ("أسعار العرض"; the "الباكدجات" packages are NOT applied, owner's request).
