@@ -1,53 +1,43 @@
-"""New Year & mid-year sale (owner, Jan 1 2027). Builds plan.json / originals.json. Run from tools/woo_to_shopify."""
-import json, re, sys
+"""New Year & mid-year sale from the owner's sheet (offers.xlsx, sheet "أسعار العرض"; packages not applied).
+Matches website variants by item code. Website price = sheet's before-price → sheet's offer price;
+otherwise the sheet's % off the website price, rounded to 5. Run from tools/woo_to_shopify."""
+import json, sys, openpyxl
 sys.path.insert(0, ".")
 from sync import gql
-
-Q = """query($q:String,$a:String){products(first:100,after:$a,query:$q){pageInfo{hasNextPage endCursor}
- nodes{id title tags status variants(first:100){nodes{id title price compareAtPrice selectedOptions{name value}}}}}}"""
-
-def products(q):
+d = "../../offers/2027-01-new-year/"
+rows = [r for r in openpyxl.load_workbook(d + "offers.xlsx", data_only=True)["أسعار العرض"].iter_rows(min_row=2, values_only=True) if r[1]]
+Q = """query($q:String,$a:String){productVariants(first:100,after:$a,query:$q){pageInfo{hasNextPage endCursor}
+ nodes{id sku title price compareAtPrice product{id title status}}}}"""
+def find(code):
     out, a = [], None
     while True:
-        r = gql(Q, {"q": q, "a": a})["products"]
-        out += r["nodes"]
+        r = gql(Q, {"q": f"sku:{code} OR sku:*{code}*", "a": a})["productVariants"]
+        out += [v for v in r["nodes"] if code in [s.strip() for s in (v["sku"] or "").split("#")]]
         if not r["pageInfo"]["hasNextPage"]: return out
         a = r["pageInfo"]["endCursor"]
-
-def pct_for(p):
-    t, tags = p["title"].lower(), set(p["tags"])
-    cat = next((x for x in tags if x.startswith("cat:")), "")
-    if cat == "cat:tracksuits":
-        if "for:men" in tags: return 10, "men's tracksuit", None
-        if "for:kids" in tags or "for:women" in tags: return 15, "kids'/women's tracksuit", None
-        return None, "tracksuit without audience", None
-    if re.search(r"sweatshirt|hoodie|hooded", t) and not re.search(r"sweatband|headband|tracksuit", t):
-        return 20, "sweatshirt", None
-    if cat in ("cat:toys", "cat:beach-toys"):
-        return 10, "toy", None
-    if cat == "cat:running-shoes":
-        return 10, "sneakers 41-43", {"41", "42", "43"}
-    return None, None, None
-
-plan, originals, skipped = [], {}, []
-for p in products("status:active"):
-    pct, why, sizes = pct_for(p)
-    if why and not pct: skipped.append((p["title"], why)); continue
-    if not pct: continue
-    for v in p["variants"]["nodes"]:
-        if sizes and not any(o["value"].strip() in sizes for o in v["selectedOptions"]): continue
-        price = float(v["price"])
-        new = round(price * (100 - pct) / 100)
-        if price < 5 or new < 5 or new >= price: skipped.append((f'{p["title"]} / {v["title"]}', "price")); continue
-        plan.append({"product_id": p["id"], "product": p["title"], "variant_id": v["id"], "variant": v["title"], "pct": pct, "group": why,
-                     "price": f"{new:.2f}", "compareAt": f"{price:.2f}"})
-        originals[v["id"]] = {"product_id": p["id"], "price": v["price"], "compareAt": v["compareAtPrice"]}
-
-d = "../../offers/2027-01-new-year/"
+plan, originals, notfound, adjusted = [], {}, [], []
+cands = {}  # variant id -> (variant, [rows])
+for row in rows:
+    code = str(row[1])
+    vs = [v for v in find(code) if v["product"]["status"] == "ACTIVE"]
+    if not vs: notfound.append(f"{code} {row[2]}"); continue
+    for v in vs: cands.setdefault(v["id"], (v, []))[1].append(row)
+for vid, (v, rs) in cands.items():
+    price = float(v["price"])
+    exact = [r for r in rs if abs(price - float(r[3])) < 0.01]
+    group, code, name, before, pct, after = (exact or rs)[0]
+    code = str(code)
+    if exact: new = float(after)
+    else:
+        new = 5 * round(price * (1 - float(pct)) / 5)
+        adjusted.append(f'{code} {v["product"]["title"]} / {v["title"]}: website {price:g} (sheet {before}) -> {new:g}')
+    if new < 5 or new >= price: continue
+    cmp = max(price, float(v["compareAtPrice"] or 0))
+    plan.append({"product_id": v["product"]["id"], "product": v["product"]["title"], "variant_id": vid, "variant": v["title"],
+                 "code": code, "group": group, "pct": pct, "price": f"{new:.2f}", "compareAt": f"{cmp:.2f}"})
+    originals[vid] = {"product_id": v["product"]["id"], "price": v["price"], "compareAt": v["compareAtPrice"]}
 json.dump(plan, open(d + "plan.json", "w"), ensure_ascii=False, indent=1)
 json.dump(originals, open(d + "originals.json", "w"), ensure_ascii=False, indent=1)
-from collections import Counter
-c = Counter(x["group"] for x in plan); pc = {g: len({x["product_id"] for x in plan if x["group"] == g}) for g in c}
-for g in c: print(f"{g}: {pc[g]} products, {c[g]} variants")
-print("already on sale (had compare-at):", sum(1 for o in originals.values() if o["compareAt"] and float(o["compareAt"]) > float(o["price"])))
-print("skipped:", skipped[:15], len(skipped))
+json.dump({"not_on_website": notfound, "price_differs": adjusted}, open(d + "report.json", "w"), ensure_ascii=False, indent=1)
+print(len(rows), "codes;", len({x["code"] for x in plan}), "on website;", len({x["product_id"] for x in plan}), "products;", len(plan), "variants")
+print("not on website:", len(notfound), "| price differs from sheet:", len(adjusted))
