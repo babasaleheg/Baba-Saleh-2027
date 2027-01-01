@@ -24,7 +24,7 @@ never bypass or undo them, in any change, app, script or scheduled task.
    The sales badge uses real orders from the last 30 days (`sold_counter.py`).
 7. Brand yellow `#FEBD19` (never blue), Century Gothic-style font; product grids 6 columns on
    desktop, 2 on mobile; Track = تراك in Arabic; returns window 7 days; don't duplicate themes.
-8. **Website stock changes only when the owner uploads an October Branch sheet (portal), or
+8. **Website stock changes only when the owner uploads a branch sheet for a branch the website sells from (portal), or
    when the owner edits it in Shopify.** No sheet, no change. Nothing else may set or change
    inventory: no script, app, scheduled task, till sale or the staff portal's daily sync may
    overwrite a quantity the owner set (e.g. 0 = sold out), or split one item code's stock across
@@ -34,9 +34,10 @@ never bypass or undo them, in any change, app, script or scheduled task.
    portal never sends a website price under 5 (`websitePrice`, PR #210). (Nov 24 2026: Chest Expander sold at 1, not 250.)
 10. **Every product tracks stock and stops selling at 0**, so nothing can be ordered when it is sold
     out. Every night `product_quality.py` switches tracking on and "continue selling when out of
-    stock" off wherever needed; quantities are never changed by this (rule 8). Website orders are
-    fulfilled and take stock only from October Branch (Shopify: only October fulfils online orders;
-    portal: migration 0039). `store_audit.py` checks stock, offers, categories, size guides and SEO.
+    stock" off wherever needed; quantities are never changed by this (rule 8). Website stock = October +
+    Embaba + Maadi + Al Hadaba (owner, Jan 1 2027): in Shopify the 4 fulfil online orders and are origins
+    of every market shipping rate (same rates); a website order goes to the one holding the most of it
+    (portal: 0152, `lib/website-branch.ts`; a storehouse's items wait in October's Collect). `store_audit.py` checks stock, offers, categories, size guides and SEO.
 11. **English is the store's default language; Arabic is a published translation** (babasaleh.com = English,
     /ar = Arabic). Never switch the default language: it deletes every Arabic translation (happened Nov 18 2026).
     **Owner, Nov 21 2026: never delete Arabic or change languages again.** Never disable, unpublish or delete
