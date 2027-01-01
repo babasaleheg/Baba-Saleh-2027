@@ -1,0 +1,42 @@
+{%- comment -%} New Year & mid-year sale strip under the header on every page (owner, Jan 1 2027), until the end. Real discounts only: up to 20%. {%- endcomment -%}
+{%- liquid
+  assign e = section.settings.end | plus: 0
+  assign now_ts = 'now' | date: '%s' | plus: 0
+  assign is_ar = false
+  if request.locale.iso_code contains 'ar'
+    assign is_ar = true
+  endif
+-%}
+{%- if now_ts < e or request.design_mode -%}
+<a class="nys" href="{{ routes.collections_url }}/{{ section.settings.collection }}" data-nys data-end="{{ e }}" aria-label="{% if is_ar %}عروض السنة الجديدة وأوكازيون نص السنة – خصم لحد 20%{% else %}New Year & mid-year sale – up to 20% off{% endif %}">
+  <span class="nys__t" aria-hidden="true">
+    {%- for i in (1..6) -%}
+      {%- if is_ar -%}<span><b>✦ سنة سعيدة <bdi>2027</bdi></b></span><span>خصم لحد <bdi>20%</bdi> على الترنجات والسويتشيرتات والألعاب والكوتشيات</span><span class="nys__cta">تسوق العروض</span>{%- else -%}<span><b>✦ Happy New Year 2027</b></span><span>Up to 20% off tracksuits, sweatshirts, toys and sneakers</span><span class="nys__cta">Shop the sale</span>{%- endif -%}
+    {%- endfor -%}
+  </span>
+</a>
+<script>(function(){var a=document.querySelector('[data-nys]');if(a&&Date.now()>=+a.dataset.end*1000)a.hidden=true;})();</script>
+{%- endif -%}
+{% stylesheet %}
+  .nys { position: relative; display: block; overflow: hidden; white-space: nowrap; background: #0a0a0a; color: #fff; font-weight: 700; font-size: 13px; line-height: 20px; padding: 9px 0; text-decoration: none; }
+  .nys::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(254,189,25,.22) 50%, transparent 65%); transform: translateX(-100%); animation: nys-sheen 5s ease-in-out infinite; pointer-events: none; }
+  .nys[hidden] { display: none; }
+  .nys__t { display: inline-block; animation: nys-mq 36s linear infinite; }
+  [dir='rtl'] .nys__t { animation-name: nys-mq-rtl; }
+  .nys__t span { margin: 0 18px; } .nys__t b { color: #febd19; }
+  .nys__cta { color: #0a0a0a; background: #febd19; padding: 2px 10px; border-radius: 999px; }
+  .nys:hover .nys__t { animation-play-state: paused; }
+  @keyframes nys-mq { to { transform: translateX(-50%); } }
+  @keyframes nys-mq-rtl { to { transform: translateX(50%); } }
+  @keyframes nys-sheen { 0% { transform: translateX(-100%); } 50%, 100% { transform: translateX(100%); } }
+  @media (prefers-reduced-motion: reduce) { .nys__t, .nys::after { animation: none; } }
+{% endstylesheet %}
+{% schema %}
+{
+  "name": "New Year sale strip",
+  "settings": [
+    { "type": "text", "id": "end", "default": "1801432800", "label": "End (Unix seconds)" },
+    { "type": "text", "id": "collection", "default": "sale", "label": "Collection handle" }
+  ]
+}
+{% endschema %}
